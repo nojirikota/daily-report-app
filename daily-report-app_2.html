@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日報管理アプリ</title>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&display=swap"
+  >
+  <style>
+    /* ========================================
+       1. Reset & Base
+       ======================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-page);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* ========================================
+       2. Design Tokens (CSS Variables)
+       ======================================== */
+    :root {
+      /* Green theme palette */
+      --green-50:  #e8f5ec;
+      --green-100: #d4edda;
+      --green-200: #a8d5b8;
+      --green-300: #8cc9a0;
+      --green-400: #6dbf88;
+      --green-500: #5bb87a;
+      --green-600: #48a868;
+      --green-700: #3a9d5e;
+      --green-800: #2d7a49;
+      --green-900: #1a5c35;
+      --green-950: #1a3a2a;
+
+      /* Semantic colors */
+      --bg-page:      var(--green-50);
+      --bg-card:      #ffffff;
+      --bg-surface:   #f0f8f2;
+      --bg-input:     #f6faf7;
+      --text-primary: var(--green-950);
+      --text-label:   #5a8a6a;
+      --text-muted:   #8ab39a;
+      --border-light: #c3e0cc;
+      --border-focus: var(--green-700);
+
+      /* Status colors */
+      --status-ok-bg:   var(--green-100);
+      --status-ok-text: var(--green-900);
+      --status-warn-bg:   #fff3cd;
+      --status-warn-text: #856404;
+      --status-ng-bg:   #f8d7da;
+      --status-ng-text: #842029;
+      --status-info-bg:   #d1ecf1;
+      --status-info-text: #0c5460;
+
+      /* Progress ring colors */
+      --ring-day:   var(--green-700);
+      --ring-week:  var(--green-500);
+      --ring-month: var(--green-300);
+
+      /* Layout */
+      --radius-sm:  8px;
+      --radius-md:  10px;
+      --radius-lg:  12px;
+      --radius-xl:  14px;
+      --radius-pill: 999px;
+    }
+
+    /* ========================================
+       3. Layout
+       ======================================== */
+    .app {
+      max-width: 720px;
+      width: 100%;
+      padding: 1.25rem;
+      background: var(--bg-page);
+      border-radius: 16px;
+    }
+
+    /* ========================================
+       4. Tabs
+       ======================================== */
+    .tabs {
+      display: flex;
+      gap: 0;
+      background: var(--green-100);
+      border-radius: var(--radius-lg);
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #3a7d54;
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-radius: var(--radius-md);
+      transition: all 0.2s;
+      font-family: inherit;
+      text-align: center;
+    }
+
+    .tab:hover {
+      color: var(--green-900);
+    }
+
+    .tab.active {
+      background: var(--bg-card);
+      color: var(--green-900);
+    }
+
+    /* ========================================
+       5. Cards
+       ======================================== */
+    .card {
+      background: var(--bg-card);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--green-900);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ========================================
+       6. Badges
+       ======================================== */
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-weight: 500;
+    }
+
+    .badge--ok   { background: var(--status-ok-bg);   color: var(--status-ok-text); }
+    .badge--warn { background: var(--status-warn-bg); color: var(--status-warn-text); }
+    .badge--ng   { background: var(--status-ng-bg);   color: var(--status-ng-text); }
+    .badge--info { background: var(--status-info-bg); color: var(--status-info-text); }
+
+    /* ========================================
+       7. Form Elements
+       ======================================== */
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-label);
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      transition: border 0.15s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 72px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-full {
+      margin-bottom: 12px;
+    }
+
+    /* ========================================
+       8. Buttons
+       ======================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 24px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn--primary {
+      background: var(--green-700);
+      color: #fff;
+    }
+
+    .btn--primary:hover {
+      background: var(--green-800);
+    }
+
+    .btn--outline {
+      background: var(--bg-surface);
+      border: 0.5px solid var(--border-light);
+      color: var(--text-label);
+    }
+
+    .btn--outline:hover {
+      background: #e0f0e5;
+    }
+
+    /* ========================================
+       9. Chips
+       ======================================== */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      border: 0.5px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-label);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .chip.selected {
+      background: var(--green-700);
+      color: #fff;
+      border-color: var(--green-700);
+    }
+
+    /* ========================================
+       10. Goal Box
+       ======================================== */
+    .goal-box {
+      background: var(--bg-surface);
+      border: 0.5px solid var(--green-200);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      margin-bottom: 12px;
+    }
+
+    .goal-box__label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green-900);
+      margin-bottom: 8px;
+    }
+
+    .goal-box textarea {
+      background: var(--bg-card);
+    }
+
+    /* ========================================
+       11. Progress Box
+       ======================================== */
+    .progress-box {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      margin-bottom: 12px;
+    }
+
+    .progress-box__title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green-900);
+      margin-bottom: 10px;
+    }
+
+    .progress-slider-row {
+      display: grid;
+      grid-template-columns: 60px 1fr 40px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .progress-slider-row__label {
+      color: var(--text-label);
+      font-size: 12px;
+    }
+
+    .progress-slider-row__value {
+      text-align: right;
+      font-weight: 500;
+      color: var(--green-900);
+    }
+
+    /* ========================================
+       12. Metrics
+       ======================================== */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+    }
+
+    .metric__label {
+      font-size: 12px;
+      color: var(--text-label);
+      margin-bottom: 4px;
+    }
+
+    .metric__value {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--green-900);
+    }
+
+    .metric__sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ========================================
+       13. Ring Gauges
+       ======================================== */
+    .ring-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 1rem;
+    }
+
+    .ring-card {
+      text-align: center;
+      padding: 1rem;
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+    }
+
+    .ring-card__label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-label);
+      margin-bottom: 8px;
+    }
+
+    .ring-card__wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 8px;
+    }
+
+    .ring-card__wrap svg {
+      width: 90px;
+      height: 90px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-card__wrap circle {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+    }
+
+    .ring-bg {
+      stroke: var(--green-100);
+    }
+
+    .ring-card__value {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--green-900);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ring-card__sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ========================================
+       14. Progress Bars (inline)
+       ======================================== */
+    .pbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .pbar__track {
+      flex: 1;
+      height: 4px;
+      background: var(--green-100);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .pbar__fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.4s;
+    }
+
+    .pbar__label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    /* ========================================
+       15. Report List Items
+       ======================================== */
+    .report-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 0.5px solid var(--green-100);
+      align-items: flex-start;
+    }
+
+    .report-item:last-child {
+      border-bottom: none;
+    }
+
+    .report-item__avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .report-item__body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .report-item__name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green-900);
+    }
+
+    .report-item__dept {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .report-item__time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .report-item__summary {
+      font-size: 13px;
+      color: #4a7a5a;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .report-item__goal {
+      margin-top: 4px;
+      padding: 6px 10px;
+      background: var(--bg-surface);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--green-900);
+    }
+
+    .report-item__issue {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--status-ng-text);
+    }
+
+    .report-item__progress-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .report-item__progress-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .report-item__footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    /* ========================================
+       16. Tags
+       ======================================== */
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      color: var(--text-label);
+    }
+
+    /* ========================================
+       17. AI Summary Box
+       ======================================== */
+    .ai-box {
+      background: var(--green-100);
+      border: 0.5px solid var(--green-200);
+      border-radius: var(--radius-xl);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .ai-box__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .ai-box__icon {
+      width: 22px;
+      height: 22px;
+      background: var(--green-700);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ai-box__icon svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .ai-box__title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green-900);
+    }
+
+    .ai-box__text {
+      font-size: 13px;
+      color: #2d5a3e;
+      line-height: 1.7;
+    }
+
+    /* ========================================
+       18. Utilities
+       ======================================== */
+    .hidden {
+      display: none;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .icon--sm {
+      width: 16px;
+      height: 16px;
+    }
+
+    .icon--target {
+      width: 12px;
+      height: 12px;
+      vertical-align: -1px;
+      margin-right: 4px;
+    }
+
+    /* ========================================
+       19. Chart legend
+       ======================================== */
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-label);
+    }
+
+    .chart-legend__item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chart-legend__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+    }
+
+    /* ========================================
+       20. Department highlight rows
+       ======================================== */
+    .dept-row {
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--green-100);
+    }
+
+    .dept-row__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dept-row__name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green-900);
+    }
+
+    .dept-row__count {
+      font-size: 12px;
+      color: var(--text-label);
+    }
+
+    .dept-row__issues {
+      font-size: 12px;
+      color: var(--status-ng-text);
+      margin-top: 4px;
+    }
+
+    /* ========================================
+       21. Attention items
+       ======================================== */
+    .attn-item {
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--green-100);
+    }
+
+    .attn-item__title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .attn-item__title--danger {
+      color: var(--status-ng-text);
+    }
+
+    .attn-item__title--warn {
+      color: var(--status-warn-text);
+    }
+
+    .attn-item__desc {
+      font-size: 12px;
+      color: #4a7a5a;
+      margin-top: 2px;
+    }
+
+    /* ========================================
+       22. Filter select (small)
+       ======================================== */
+    .filter-select {
+      width: auto;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      background: var(--bg-input);
+      border: 0.5px solid var(--border-light);
+      border-radius: 8px;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ======== Tabs ======== -->
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="input">日報入力</button>
+    <button class="tab" data-tab="list">一覧・管理</button>
+    <button class="tab" data-tab="summary">AIサマリー</button>
+  </div>
+
+  <!-- ======================================
+       Panel: 日報入力
+       ====================================== -->
+  <div id="p-input" class="panel fade-in">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="none" stroke="#3a9d5e" stroke-width="2">
+            <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66L7 19c4-4 6-7 10-11z"/>
+            <path d="M2 2s7 4 10 10"/>
+          </svg>
+          今日の日報を入力
+        </span>
+        <span class="badge badge--info" id="today-date"></span>
+      </div>
+
+      <!-- Name & Department -->
+      <div class="form-row">
+        <div>
+          <label for="f-name">氏名</label>
+          <input type="text" id="f-name" placeholder="例：田中太郎">
+        </div>
+        <div>
+          <label for="f-dept">部署</label>
+          <select id="f-dept">
+            <option value="">選択してください</option>
+            <option>営業部</option>
+            <option>総務部</option>
+            <option>製造部</option>
+            <option>物流部</option>
+            <option>経理部</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Monthly Goal -->
+      <div class="goal-box">
+        <div class="goal-box__label">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="none" stroke="#3a9d5e" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="6"/>
+            <circle cx="12" cy="12" r="2"/>
+          </svg>
+          当月目標
+        </div>
+        <textarea
+          id="f-goal"
+          placeholder="今月達成したい目標を記入してください（例：新規顧客5件獲得、不良率2%以下の維持）"
+          style="min-height: 60px;"
+        ></textarea>
+      </div>
+
+      <!-- Daily Task -->
+      <div class="form-full">
+        <label for="f-task">今日の業務内容</label>
+        <textarea id="f-task" placeholder="主な業務内容を記入してください"></textarea>
+      </div>
+
+      <!-- Progress Sliders -->
+      <div class="progress-box">
+        <div class="progress-box__title">進捗率</div>
+        <div class="progress-slider-row">
+          <span class="progress-slider-row__label">当日</span>
+          <div><input type="range" min="0" max="100" value="50" step="5" id="sl-day"></div>
+          <span class="progress-slider-row__value" id="v-day">50%</span>
+        </div>
+        <div class="progress-slider-row">
+          <span class="progress-slider-row__label">当週</span>
+          <div><input type="range" min="0" max="100" value="30" step="5" id="sl-week"></div>
+          <span class="progress-slider-row__value" id="v-week">30%</span>
+        </div>
+        <div class="progress-slider-row">
+          <span class="progress-slider-row__label">当月</span>
+          <div><input type="range" min="0" max="100" value="20" step="5" id="sl-month"></div>
+          <span class="progress-slider-row__value" id="v-month">20%</span>
+        </div>
+      </div>
+
+      <!-- Status & Mood -->
+      <div class="form-full">
+        <label>ステータス</label>
+        <div class="chip-group" id="status-chips">
+          <span class="chip" data-val="順調">順調</span>
+          <span class="chip" data-val="やや遅れ">やや遅れ</span>
+          <span class="chip" data-val="要対応">要対応</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>気分・コンディション</label>
+          <div class="chip-group" id="mood-chips">
+            <span class="chip" data-val="good">好調</span>
+            <span class="chip" data-val="normal">普通</span>
+            <span class="chip" data-val="tired">疲労</span>
+          </div>
+        </div>
+        <div>
+          <label for="f-tomorrow">明日の予定</label>
+          <input type="text" id="f-tomorrow" placeholder="明日取り組むこと">
+        </div>
+      </div>
+
+      <!-- Issues -->
+      <div class="form-full">
+        <label for="f-issue">課題・相談事項</label>
+        <textarea id="f-issue" placeholder="困っていることや相談したいこと" style="min-height: 56px;"></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
+        <button class="btn btn--outline" id="btn-clear">クリア</button>
+        <button class="btn btn--primary" id="btn-submit">提出する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================
+       Panel: 一覧・管理
+       ====================================== -->
+  <div id="p-list" class="panel hidden">
+
+    <!-- Ring gauges -->
+    <div class="ring-group">
+      <div class="ring-card">
+        <div class="ring-card__label">当日平均</div>
+        <div class="ring-card__wrap">
+          <svg viewBox="0 0 90 90">
+            <circle class="ring-bg" cx="45" cy="45" r="38"/>
+            <circle id="rc-day" cx="45" cy="45" r="38" stroke="var(--ring-day)" stroke-dasharray="0 239" style="transition: stroke-dasharray 0.6s"/>
+          </svg>
+          <span class="ring-card__value" id="rv-day">&mdash;</span>
+        </div>
+        <div class="ring-card__sub" id="rs-day">データなし</div>
+      </div>
+      <div class="ring-card">
+        <div class="ring-card__label">当週平均</div>
+        <div class="ring-card__wrap">
+          <svg viewBox="0 0 90 90">
+            <circle class="ring-bg" cx="45" cy="45" r="38"/>
+            <circle id="rc-week" cx="45" cy="45" r="38" stroke="var(--ring-week)" stroke-dasharray="0 239" style="transition: stroke-dasharray 0.6s"/>
+          </svg>
+          <span class="ring-card__value" id="rv-week">&mdash;</span>
+        </div>
+        <div class="ring-card__sub" id="rs-week">データなし</div>
+      </div>
+      <div class="ring-card">
+        <div class="ring-card__label">当月平均</div>
+        <div class="ring-card__wrap">
+          <svg viewBox="0 0 90 90">
+            <circle class="ring-bg" cx="45" cy="45" r="38"/>
+            <circle id="rc-month" cx="45" cy="45" r="38" stroke="var(--ring-month)" stroke-dasharray="0 239" style="transition: stroke-dasharray 0.6s"/>
+          </svg>
+          <span class="ring-card__value" id="rv-month">&mdash;</span>
+        </div>
+        <div class="ring-card__sub" id="rs-month">データなし</div>
+      </div>
+    </div>
+
+    <!-- Metric cards -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric__label">本日の提出数</div>
+        <div class="metric__value" id="m-count">0</div>
+        <div class="metric__sub">名</div>
+      </div>
+      <div class="metric">
+        <div class="metric__label">要対応</div>
+        <div class="metric__value" id="m-alert" style="color: var(--status-ng-text);">0</div>
+        <div class="metric__sub">件</div>
+      </div>
+      <div class="metric">
+        <div class="metric__label">疲労報告</div>
+        <div class="metric__value" id="m-tired">0</div>
+        <div class="metric__sub">名</div>
+      </div>
+    </div>
+
+    <!-- Report list -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">日報一覧</span>
+        <select class="filter-select" id="filter-dept">
+          <option value="">全部署</option>
+          <option>営業部</option>
+          <option>総務部</option>
+          <option>製造部</option>
+          <option>物流部</option>
+          <option>経理部</option>
+        </select>
+      </div>
+      <div id="report-list">
+        <div class="empty-state">まだ日報が提出されていません</div>
+      </div>
+    </div>
+
+    <!-- Department chart -->
+    <div style="position: relative; width: 100%; height: 220px; margin-top: 1rem;">
+      <canvas
+        id="deptChart"
+        role="img"
+        aria-label="部署別の当日・当週・当月進捗率を示す横棒グラフ"
+      >部署別進捗率チャート</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend__item">
+        <span class="chart-legend__dot" style="background: var(--ring-day);"></span>当日
+      </span>
+      <span class="chart-legend__item">
+        <span class="chart-legend__dot" style="background: var(--ring-week);"></span>当週
+      </span>
+      <span class="chart-legend__item">
+        <span class="chart-legend__dot" style="background: var(--ring-month);"></span>当月
+      </span>
+    </div>
+  </div>
+
+  <!-- ======================================
+       Panel: AIサマリー
+       ====================================== -->
+  <div id="p-summary" class="panel hidden">
+    <div class="ai-box">
+      <div class="ai-box__header">
+        <div class="ai-box__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <span class="ai-box__title">AI日報サマリー</span>
+      </div>
+      <div class="ai-box__text" id="ai-summary">
+        日報が提出されると、AIが自動で当日・当週・当月の傾向分析を生成します。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">部署別ハイライト</span>
+      </div>
+      <div id="dept-hl">
+        <div class="empty-state">データ蓄積中...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 1rem;">
+      <div class="card-header">
+        <span class="card-title">注目ポイント</span>
+      </div>
+      <div id="attn-pts">
+        <div class="empty-state">日報の提出をお待ちしています</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ======== Chart.js ======== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ==========================================
+   Application State
+   ========================================== */
+const App = {
+  reports: [],
+  selectedStatus: '',
+  selectedMood: '',
+  chart: null,
+
+  /* Avatar color palette (green family) */
+  avatarColors: [
+    '#3a9d5e', '#2d7a49', '#5bb87a',
+    '#8cc9a0', '#1a5c35', '#48a868', '#6dbf88'
+  ],
+
+  /* Circumference for ring gauge (2 * PI * 38) */
+  RING_CIRCUMFERENCE: 239,
+};
+
+
+/* ==========================================
+   Initialization
+   ========================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  setTodayDate();
+  initTabs();
+  initSliders();
+  initChips('status-chips', val => { App.selectedStatus = val; });
+  initChips('mood-chips',   val => { App.selectedMood = val; });
+  initButtons();
+  initFilter();
+  loadSampleData();
+  updateAll();
+});
+
+
+/* ==========================================
+   Date Display
+   ========================================== */
+function setTodayDate() {
+  const d = new Date();
+  const label = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  document.getElementById('today-date').textContent = label;
+}
+
+
+/* ==========================================
+   Tab Navigation
+   ========================================== */
+function initTabs() {
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById('p-' + tab.dataset.tab);
+      panel.classList.remove('hidden');
+      panel.classList.add('fade-in');
+
+      if (tab.dataset.tab === 'list') {
+        renderChart();
+      }
+    });
+  });
+}
+
+
+/* ==========================================
+   Slider Controls
+   ========================================== */
+function initSliders() {
+  const sliders = [
+    { slider: 'sl-day',   output: 'v-day' },
+    { slider: 'sl-week',  output: 'v-week' },
+    { slider: 'sl-month', output: 'v-month' },
+  ];
+
+  sliders.forEach(({ slider, output }) => {
+    const el = document.getElementById(slider);
+    const out = document.getElementById(output);
+    el.addEventListener('input', () => {
+      out.textContent = el.value + '%';
+    });
+  });
+}
+
+
+/* ==========================================
+   Chip Selection
+   ========================================== */
+function initChips(containerId, onSelect) {
+  document.querySelectorAll(`#${containerId} .chip`).forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll(`#${containerId} .chip`)
+        .forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      onSelect(chip.dataset.val);
+    });
+  });
+}
+
+
+/* ==========================================
+   Button Handlers
+   ========================================== */
+function initButtons() {
+  document.getElementById('btn-clear').addEventListener('click', clearForm);
+  document.getElementById('btn-submit').addEventListener('click', submitReport);
+}
+
+function initFilter() {
+  document.getElementById('filter-dept').addEventListener('change', renderList);
+}
+
+
+/* ==========================================
+   Form: Clear
+   ========================================== */
+function clearForm() {
+  const textFields = ['f-name', 'f-task', 'f-issue', 'f-tomorrow', 'f-goal'];
+  textFields.forEach(id => { document.getElementById(id).value = ''; });
+
+  document.getElementById('f-dept').selectedIndex = 0;
+
+  const sliderDefaults = { 'sl-day': 50, 'sl-week': 30, 'sl-month': 20 };
+  Object.entries(sliderDefaults).forEach(([id, val]) => {
+    document.getElementById(id).value = val;
+    const key = id.split('-')[1];
+    document.getElementById('v-' + key).textContent = val + '%';
+  });
+
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  App.selectedStatus = '';
+  App.selectedMood = '';
+}
+
+
+/* ==========================================
+   Form: Submit
+   ========================================== */
+function submitReport() {
+  const name = document.getElementById('f-name').value.trim();
+  const dept = document.getElementById('f-dept').value;
+  const task = document.getElementById('f-task').value.trim();
+
+  if (!name || !dept || !task) {
+    alert('氏名・部署・業務内容は必須です');
+    return;
+  }
+
+  const report = {
+    name,
+    dept,
+    task,
+    goal:     document.getElementById('f-goal').value.trim(),
+    status:   App.selectedStatus || '順調',
+    pDay:     parseInt(document.getElementById('sl-day').value),
+    pWeek:    parseInt(document.getElementById('sl-week').value),
+    pMonth:   parseInt(document.getElementById('sl-month').value),
+    mood:     App.selectedMood || 'normal',
+    issue:    document.getElementById('f-issue').value.trim(),
+    tomorrow: document.getElementById('f-tomorrow').value.trim(),
+    time:     new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+    color:    App.avatarColors[App.reports.length % App.avatarColors.length],
+  };
+
+  App.reports.push(report);
+  clearForm();
+  alert(`${report.name}さんの日報を提出しました`);
+  updateAll();
+}
+
+
+/* ==========================================
+   Dashboard: Update All
+   ========================================== */
+function updateAll() {
+  updateMetrics();
+  updateRings();
+  renderList();
+  generateSummary();
+}
+
+function updateMetrics() {
+  const reports = App.reports;
+  document.getElementById('m-count').textContent = reports.length;
+  document.getElementById('m-alert').textContent =
+    reports.filter(r => r.status === '要対応').length;
+  document.getElementById('m-tired').textContent =
+    reports.filter(r => r.mood === 'tired').length;
+}
+
+function updateRings() {
+  const reports = App.reports;
+  if (!reports.length) return;
+
+  const n = reports.length;
+  const avg = (key) => Math.round(reports.reduce((s, r) => s + r[key], 0) / n);
+
+  setRing('day',   avg('pDay'),   n + '名の平均');
+  setRing('week',  avg('pWeek'),  n + '名の平均');
+  setRing('month', avg('pMonth'), n + '名の平均');
+}
+
+function setRing(id, pct, label) {
+  const C = App.RING_CIRCUMFERENCE;
+  const dashLen = Math.round(C * pct / 100);
+
+  document.getElementById('rc-' + id)
+    .setAttribute('stroke-dasharray', dashLen + ' ' + C);
+  document.getElementById('rv-' + id).textContent = Math.round(pct) + '%';
+  document.getElementById('rs-' + id).textContent = label;
+}
+
+
+/* ==========================================
+   Report List
+   ========================================== */
+function renderList() {
+  const filterDept = document.getElementById('filter-dept').value;
+  const filtered = filterDept
+    ? App.reports.filter(r => r.dept === filterDept)
+    : App.reports;
+
+  const container = document.getElementById('report-list');
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state">該当する日報がありません</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.slice().reverse().map(r => {
+    const badgeClass = getBadgeClass(r.status);
+    const moodLabel  = getMoodLabel(r.mood);
+
+    return `
+      <div class="report-item fade-in">
+        <div class="report-item__avatar" style="background: ${r.color}22; color: ${r.color};">
+          ${r.name.slice(0, 1)}
+        </div>
+        <div class="report-item__body">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="report-item__name">
+              ${r.name}
+              <span class="report-item__dept">${r.dept}</span>
+            </span>
+            <span class="badge ${badgeClass}">${r.status}</span>
+          </div>
+
+          ${r.goal ? `
+            <div class="report-item__goal">
+              <svg class="icon--target" viewBox="0 0 24 24" fill="none" stroke="#3a9d5e" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+              </svg>${r.goal}
+            </div>` : ''}
+
+          <div class="report-item__summary">${r.task}</div>
+
+          ${r.issue ? `<div class="report-item__issue">課題: ${r.issue}</div>` : ''}
+
+          <div class="report-item__progress-grid">
+            ${renderProgressCell('当日', r.pDay, 'var(--ring-day)')}
+            ${renderProgressCell('当週', r.pWeek, 'var(--ring-week)')}
+            ${renderProgressCell('当月', r.pMonth, 'var(--ring-month)')}
+          </div>
+
+          <div class="report-item__footer">
+            <span class="tag">体調: ${moodLabel}</span>
+            <span class="report-item__time">${r.time} 提出</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderProgressCell(label, pct, color) {
+  return `
+    <div>
+      <div class="report-item__progress-label">${label}</div>
+      <div class="pbar">
+        <div class="pbar__track">
+          <div class="pbar__fill" style="width: ${pct}%; background: ${color};"></div>
+        </div>
+        <span class="pbar__label">${pct}%</span>
+      </div>
+    </div>`;
+}
+
+function getBadgeClass(status) {
+  const map = { '順調': 'badge--ok', 'やや遅れ': 'badge--warn', '要対応': 'badge--ng' };
+  return map[status] || 'badge--ok';
+}
+
+function getMoodLabel(mood) {
+  const map = { good: '好調', tired: '疲労', normal: '普通' };
+  return map[mood] || '普通';
+}
+
+
+/* ==========================================
+   Department Chart (Chart.js)
+   ========================================== */
+function renderChart() {
+  const deptData = aggregateByDept();
+  const labels = Object.keys(deptData);
+  if (!labels.length) return;
+
+  const ctx = document.getElementById('deptChart');
+  const wrapperHeight = Math.max(220, labels.length * 50 + 80);
+  ctx.parentElement.style.height = wrapperHeight + 'px';
+
+  if (App.chart) App.chart.destroy();
+
+  App.chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        buildBarDataset('当日', labels, deptData, 'avgDay',   '#3a9d5e'),
+        buildBarDataset('当週', labels, deptData, 'avgWeek',  '#5bb87a'),
+        buildBarDataset('当月', labels, deptData, 'avgMonth', '#8cc9a0'),
+      ],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          max: 100,
+          grid: { color: 'rgba(58,157,94,0.08)' },
+          ticks: {
+            callback: v => v + '%',
+            font: { size: 11 },
+            color: '#5a8a6a',
+          },
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 12 }, color: '#1a5c35' },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.dataset.label + ': ' + ctx.raw + '%',
+          },
+        },
+      },
+    },
+  });
+}
+
+function buildBarDataset(label, labels, deptData, key, color) {
+  return {
+    label,
+    data: labels.map(l => deptData[l][key]),
+    backgroundColor: color,
+    borderRadius: 3,
+    barPercentage: 0.7,
+    categoryPercentage: 0.7,
+  };
+}
+
+
+/* ==========================================
+   AI Summary
+   ========================================== */
+function generateSummary() {
+  if (App.reports.length < 2) return;
+
+  const reports = App.reports;
+  const n = reports.length;
+
+  const avg = (key) => Math.round(reports.reduce((s, r) => s + r[key], 0) / n);
+  const avgD = avg('pDay');
+  const avgW = avg('pWeek');
+  const avgM = avg('pMonth');
+
+  const tiredCount  = reports.filter(r => r.mood === 'tired').length;
+  const alerts      = reports.filter(r => r.status === '要対応');
+  const withGoals   = reports.filter(r => r.goal).length;
+
+  /* Build summary text */
+  let txt = `本日${n}名が提出。平均進捗率は当日${avgD}%、当週${avgW}%、当月${avgM}%です。`;
+
+  if (withGoals) {
+    txt += `${withGoals}名が当月目標を設定済み。`;
+  }
+  if (avgD > avgW && avgW > avgM) {
+    txt += '各期間の進捗が段階的に進んでおり、計画通りの推移です。';
+  } else if (avgD < avgW) {
+    txt += '当日の進捗が当週平均を下回っており、本日のペースにやや遅れが見られます。';
+  }
+  if (tiredCount > 0) {
+    txt += `${tiredCount}名が疲労を報告。業務負荷の確認を推奨します。`;
+  }
+  if (alerts.length > 0) {
+    const names = alerts.map(a => `${a.name}(${a.dept})`).join('、');
+    txt += `「要対応」${alerts.length}件：${names}。`;
+  }
+
+  document.getElementById('ai-summary').textContent = txt;
+
+  /* Department highlights */
+  renderDeptHighlights();
+
+  /* Attention points */
+  renderAttentionPoints(alerts, reports);
+}
+
+
+/* ==========================================
+   Department Highlights
+   ========================================== */
+function renderDeptHighlights() {
+  const deptData = aggregateByDept();
+  const container = document.getElementById('dept-hl');
+
+  const entries = Object.entries(deptData);
+  if (!entries.length) {
+    container.innerHTML = '<div class="empty-state">データなし</div>';
+    return;
+  }
+
+  container.innerHTML = entries.map(([name, d]) => `
+    <div class="dept-row">
+      <div class="dept-row__header">
+        <span class="dept-row__name">${name}</span>
+        <span class="dept-row__count">${d.count}名</span>
+      </div>
+      <div class="report-item__progress-grid" style="margin-top: 6px;">
+        ${renderProgressCell('当日', d.avgDay, 'var(--ring-day)')}
+        ${renderProgressCell('当週', d.avgWeek, 'var(--ring-week)')}
+        ${renderProgressCell('当月', d.avgMonth, 'var(--ring-month)')}
+      </div>
+      ${d.issues > 0 ? `<div class="dept-row__issues">課題 ${d.issues}件</div>` : ''}
+    </div>
+  `).join('');
+}
+
+
+/* ==========================================
+   Attention Points
+   ========================================== */
+function renderAttentionPoints(alerts, reports) {
+  const container = document.getElementById('attn-pts');
+  let html = '';
+
+  if (alerts.length) {
+    html += alerts.map(a => `
+      <div class="attn-item">
+        <div class="attn-item__title attn-item__title--danger">
+          ${a.name}（${a.dept}）
+        </div>
+        <div class="attn-item__desc">${a.issue || a.task}</div>
+      </div>
+    `).join('');
+  }
+
+  const lowProgress = reports.filter(r => r.pDay < 40);
+  if (lowProgress.length) {
+    html += lowProgress.map(r => `
+      <div class="attn-item">
+        <div class="attn-item__title attn-item__title--warn">
+          ${r.name}（${r.dept}）— 当日進捗 ${r.pDay}%
+        </div>
+        <div class="attn-item__desc">進捗遅延の確認を推奨</div>
+      </div>
+    `).join('');
+  }
+
+  container.innerHTML = html || '<div class="empty-state" style="color: #3a9d5e;">特に注目すべき点はありません</div>';
+}
+
+
+/* ==========================================
+   Data Aggregation Helpers
+   ========================================== */
+function aggregateByDept() {
+  const depts = {};
+
+  App.reports.forEach(r => {
+    if (!depts[r.dept]) {
+      depts[r.dept] = {
+        count: 0,
+        totalDay: 0, totalWeek: 0, totalMonth: 0,
+        issues: 0, goals: 0,
+      };
+    }
+    const d = depts[r.dept];
+    d.count++;
+    d.totalDay   += r.pDay;
+    d.totalWeek  += r.pWeek;
+    d.totalMonth += r.pMonth;
+    if (r.issue) d.issues++;
+    if (r.goal) d.goals++;
+  });
+
+  /* Calculate averages */
+  Object.values(depts).forEach(d => {
+    d.avgDay   = Math.round(d.totalDay / d.count);
+    d.avgWeek  = Math.round(d.totalWeek / d.count);
+    d.avgMonth = Math.round(d.totalMonth / d.count);
+  });
+
+  return depts;
+}
+
+
+/* ==========================================
+   Sample Data
+   ========================================== */
+function loadSampleData() {
+  const samples = [
+    {
+      name: '佐藤健一', dept: '営業部',
+      task: 'A社への提案資料作成完了。午後に先方とオンライン会議を実施。',
+      goal: '新規顧客5件獲得',
+      status: '順調', pDay: 85, pWeek: 60, pMonth: 35,
+      mood: 'good', issue: '', tomorrow: 'B社見積書作成',
+      time: '17:30', color: '#3a9d5e',
+    },
+    {
+      name: '鈴木美咲', dept: '総務部',
+      task: '月末の経費精算処理を実施。新入社員の社会保険手続き書類準備。',
+      goal: '経費処理の平均所要時間を20%短縮',
+      status: '順調', pDay: 90, pWeek: 70, pMonth: 45,
+      mood: 'normal', issue: '', tomorrow: '給与計算の最終チェック',
+      time: '17:45', color: '#2d7a49',
+    },
+    {
+      name: '田中誠', dept: '製造部',
+      task: 'ライン3の設備点検。午後から新製品の試作品検査。不良率が基準超過。',
+      goal: '不良率2%以下を維持',
+      status: 'やや遅れ', pDay: 55, pWeek: 40, pMonth: 25,
+      mood: 'tired', issue: '不良率3.2%で目標2%を超過。原因調査中。',
+      tomorrow: '不良原因の特定と対策',
+      time: '18:00', color: '#5bb87a',
+    },
+    {
+      name: '山本由紀', dept: '営業部',
+      task: '既存顧客10社へのフォローアップ電話。3社から追加発注の引き合い。',
+      goal: '既存顧客からのリピート率80%達成',
+      status: '順調', pDay: 75, pWeek: 55, pMonth: 30,
+      mood: 'good', issue: '', tomorrow: '追加発注の見積作成',
+      time: '17:15', color: '#8cc9a0',
+    },
+    {
+      name: '小林大輔', dept: '物流部',
+      task: '午前の出荷完了。午後に棚卸し実施、在庫差異2箇所で発生。',
+      goal: '在庫差異ゼロを達成',
+      status: '要対応', pDay: 35, pWeek: 25, pMonth: 15,
+      mood: 'tired', issue: 'C-12棚とD-05棚で在庫数不一致。至急原因究明が必要。',
+      tomorrow: '在庫差異の原因調査',
+      time: '18:20', color: '#1a5c35',
+    },
+  ];
+
+  samples.forEach(s => App.reports.push(s));
+}
+</script>
+
+</body>
+</html>
